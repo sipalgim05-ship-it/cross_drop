@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>AirDrop Web</title>
+  <title>CrossDrop</title>
   <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
@@ -37,25 +37,40 @@
       user-select: none;
     }
 
-    /* 상단 에어드랍 헤더 */
+    /* 상단 CrossDrop 헤더 */
     header {
       text-align: center;
       padding: 28px 20px 10px;
       z-index: 20;
       width: 100%;
     }
-    .airdrop-badge {
+    .brand-title {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--accent-blue);
+      margin-bottom: 10px;
+    }
+    .receive-toggle {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
       background: rgba(10, 132, 255, 0.16);
       color: var(--accent-blue);
-      padding: 5px 12px;
+      padding: 6px 14px;
       border-radius: 20px;
       font-size: 12px;
       font-weight: 600;
-      margin-bottom: 8px;
-      border: 1px solid rgba(10, 132, 255, 0.3);
+      margin-bottom: 10px;
+      border: 1px solid rgba(10, 132, 255, 0.35);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .receive-toggle.off {
+      background: rgba(142, 142, 147, 0.16);
+      color: var(--text-secondary);
+      border-color: rgba(142, 142, 147, 0.3);
     }
     header h1 {
       margin: 0;
@@ -69,7 +84,7 @@
       color: var(--text-secondary);
     }
 
-    /* 중앙 에어드랍 동심원 레이더 */
+    /* 중앙 동심원 레이더 */
     .radar-stage {
       position: relative;
       width: 100%;
@@ -104,7 +119,6 @@
       100% { transform: scale(3.4); opacity: 0; }
     }
 
-    /* 중앙 내 레이더 코어 아이콘 */
     .center-beacon {
       position: absolute;
       width: 58px;
@@ -126,7 +140,7 @@
       fill: var(--accent-blue);
     }
 
-    /* 발견된 주변 기기들 */
+    /* 주변 기기 노드 */
     .peers-layer {
       position: relative;
       z-index: 15;
@@ -197,7 +211,7 @@
       100% { transform: scale(1); opacity: 1; }
     }
 
-    /* 하단 내 기기 정보 카드 (클릭 시 이름 변경) */
+    /* 하단 내 기기 프로필 카드 */
     .bottom-dock {
       width: 100%;
       max-width: 440px;
@@ -244,11 +258,11 @@
       font-weight: 600;
     }
 
-    /* iOS 스타일 모달 / 바텀 시트 */
+    /* 모달 */
     .overlay {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.6);
+      background: rgba(0, 0, 0, 0.65);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       display: none;
@@ -301,7 +315,7 @@
     .btn-primary { background: var(--accent-blue); color: #fff; }
     .btn-accept { background: var(--accent-green); color: #000; }
 
-    /* 상단 알림 알약 (Dynamic Island 스타일) */
+    /* 상단 알림 알약 */
     .island-toast {
       position: fixed;
       top: 16px;
@@ -327,7 +341,7 @@
 </head>
 <body>
 
-  <!-- 다이나믹 아일랜드 스타일 알림 -->
+  <!-- 상단 알림 알약 -->
   <div class="island-toast" id="islandToast">
     <span id="toastIcon">📡</span>
     <span id="toastMsg">알림 메시지</span>
@@ -335,12 +349,15 @@
 
   <!-- 상단 헤더 -->
   <header>
-    <div class="airdrop-badge">● AirDrop 모두에게 수신 허용</div>
+    <div class="brand-title">CrossDrop</div>
+    <div class="receive-toggle" id="receiveToggle" onclick="toggleReceiveMode()">
+      ● 모두에게 수신 허용
+    </div>
     <h1>주변 사람과 공유</h1>
     <p id="statusDesc">주변 기기를 탐색하는 중...</p>
   </header>
 
-  <!-- 중앙 에어드랍 레이더 -->
+  <!-- 중앙 레이더 -->
   <div class="radar-stage">
     <div class="radar-ring r1"></div>
     <div class="radar-ring r2"></div>
@@ -348,14 +365,12 @@
     <div class="radar-wave"></div>
     <div class="radar-wave"></div>
 
-    <!-- 주변 기기가 없을 때 중앙에 보이는 AirDrop 심볼 -->
     <div class="center-beacon" id="centerBeacon">
       <svg viewBox="0 0 24 24">
         <path d="M12 3C7.03 3 3 7.03 3 12c0 3.16 1.63 5.94 4.09 7.55l1.1-1.68C6.27 16.61 5 14.46 5 12c0-3.87 3.13-7 7-7s7 3.13 7 7c0 2.46-1.27 4.61-3.19 5.87l1.1 1.68C19.37 17.94 21 15.16 21 12c0-4.97-4.03-9-9-9zm0 4c-2.76 0-5 2.24-5 5 0 1.76.91 3.31 2.29 4.2l1.08-1.69C9.54 13.98 9 13.05 9 12c0-1.66 1.34-3 3-3s3 1.34 3 3c0 1.05-.54 1.98-1.37 2.51l1.08 1.69C16.09 15.31 17 13.76 17 12c0-2.76-2.24-5-5-5zm0 4c-.55 0-1 .45-1 1 0 .38.21.7.52.87L10 21h4l-1.52-8.13c.31-.17.52-.49.52-.87 0-.55-.45-1-1-1z"/>
       </svg>
     </div>
 
-    <!-- 발견된 주변 기기 목록 -->
     <div class="peers-layer" id="peersLayer"></div>
   </div>
 
@@ -380,7 +395,7 @@
   <div class="overlay" id="nameModal">
     <div class="ios-modal">
       <h3>내 기기 이름 설정</h3>
-      <p>주변 사람들에게 표시될 기기 이름을 입력하세요.<br>입력한 이름은 이 기기에 자동 저장됩니다.</p>
+      <p>CrossDrop에서 주변 사람들에게 표시될 이름입니다.<br>입력한 이름은 이 기기에 자동 저장됩니다.</p>
       <input type="text" class="ios-input" id="deviceNameInput" placeholder="예: 민수의 아이폰" maxlength="18">
       <div class="modal-actions">
         <button class="btn btn-cancel" id="cancelNameBtn" onclick="closeNameModal()">취소</button>
@@ -393,7 +408,7 @@
   <div class="overlay" id="receiveModal">
     <div class="ios-modal">
       <div style="font-size: 38px; margin-bottom: 10px;" id="incomingIcon">📥</div>
-      <h3 id="incomingSender">AirDrop 수신 요청</h3>
+      <h3 id="incomingSender">CrossDrop 수신 요청</h3>
       <p id="incomingFileDesc">상대방이 파일을 보내려고 합니다.</p>
       <div class="modal-actions">
         <button class="btn btn-cancel" onclick="declineIncoming()">거절</button>
@@ -403,22 +418,39 @@
   </div>
 
 <script>
-  const STORAGE_KEY = 'web_airdrop_device_name_v1';
-  const MAX_DISTANCE_METERS = 500; // 주변 500m 이내 탐색
+  const STORAGE_KEY = 'crossdrop_device_name_v1';
+  const MAX_DISTANCE_METERS = 500;
 
   const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
   const myIcon = isMobile ? '📱' : '💻';
-  const myPeerId = 'AD-' + Math.random().toString(36).substring(2, 11);
+  const myPeerId = 'CD-' + Math.random().toString(36).substring(2, 11);
 
   let myDeviceName = localStorage.getItem(STORAGE_KEY) || '';
+  let isReceivingEnabled = true;
   let activePeers = {};
   let selectedTargetId = null;
   let myCoords = null;
-  let pendingFileData = null; // 수락 대기 중인 수신 파일
+  let incomingQueue = []; // 여러 파일 수신 시 순차 처리 큐
+  let currentIncoming = null;
 
   document.getElementById('myDeviceIcon').innerText = myIcon;
 
-  // 초기 기기 이름 확인 (없으면 모달 자동 오픈)
+  // 수신 허용 토글
+  function toggleReceiveMode() {
+    isReceivingEnabled = !isReceivingEnabled;
+    const badge = document.getElementById('receiveToggle');
+    if (isReceivingEnabled) {
+      badge.classList.remove('off');
+      badge.innerText = '● 모두에게 수신 허용';
+      showIslandToast('📡', '모두에게 수신 허용됨');
+    } else {
+      badge.classList.add('off');
+      badge.innerText = '○ 수신 끔 (내 기기 숨김)';
+      showIslandToast('🔒', '다른 기기에서 내 기기가 숨겨집니다');
+    }
+  }
+
+  // 기기 이름 초기화
   function initDeviceName() {
     if (!myDeviceName) {
       document.getElementById('cancelNameBtn').style.display = 'none';
@@ -435,7 +467,7 @@
   }
 
   function closeNameModal() {
-    if (!myDeviceName) return; // 최초 설정 시 이름 필수
+    if (!myDeviceName) return;
     document.getElementById('nameModal').classList.remove('active');
   }
 
@@ -453,56 +485,86 @@
     showIslandToast('✅', `'${myDeviceName}'(으)로 저장되었습니다`);
   }
 
-  // 엔터키로 이름 저장 지원
   document.getElementById('deviceNameInput').addEventListener('keypress', (e) => {
     if (e.key === 'Enter') saveDeviceName();
   });
 
-  // PeerJS 초기화 (실제 파일 P2P 송수신)
-  const peer = new Peer(myPeerId);
+  // PeerJS 초기화 (WebRTC P2P 송수신 + 공용 STUN 서버 명시)
+  const peer = new Peer(myPeerId, {
+    config: {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+      ]
+    }
+  });
 
+  peer.on('error', (err) => {
+    showIslandToast('⚠️', '연결 오류: ' + err.type);
+  });
+
+  // 상대방으로부터 연결 수신
   peer.on('connection', (conn) => {
     conn.on('data', (data) => {
-      if (data.type === 'FILE_OFFER') {
-        pendingFileData = { conn, ...data };
-        const sizeKB = (data.fileSize / 1024).toFixed(1);
-        const sizeText = data.fileSize > 1024 * 1024
-          ? `${(data.fileSize / (1024 * 1024)).toFixed(1)} MB`
-          : `${sizeKB} KB`;
-
-        document.getElementById('incomingIcon').innerText = data.senderIcon || '📱';
-        document.getElementById('incomingSender').innerText = `${data.senderName}`;
-        document.getElementById('incomingFileDesc').innerHTML =
-          `<b>${escapeHtml(data.fileName)}</b> (${sizeText})<br>항목을 보내려고 합니다.`;
-        document.getElementById('receiveModal').classList.add('active');
+      if (data && data.type === 'FILE_OFFER') {
+        if (!isReceivingEnabled) {
+          conn.send({ type: 'TRANSFER_ACK', status: 'DECLINED' });
+          return;
+        }
+        incomingQueue.push({ conn, ...data });
+        processNextIncoming();
       }
     });
   });
 
-  // 수신 수락 처리
+  // 수신 대기열 처리 (팝업 띄우기)
+  function processNextIncoming() {
+    if (currentIncoming || incomingQueue.length === 0) return;
+    currentIncoming = incomingQueue.shift();
+
+    const sizeKB = (currentIncoming.fileSize / 1024).toFixed(1);
+    const sizeText = currentIncoming.fileSize > 1024 * 1024
+      ? `${(currentIncoming.fileSize / (1024 * 1024)).toFixed(1)} MB`
+      : `${sizeKB} KB`;
+
+    document.getElementById('incomingIcon').innerText = currentIncoming.senderIcon || '📱';
+    document.getElementById('incomingSender').innerText = currentIncoming.senderName || '알 수 없는 기기';
+    document.getElementById('incomingFileDesc').innerHTML =
+      `<b>${escapeHtml(currentIncoming.fileName)}</b> (${sizeText})<br>항목을 보내려고 합니다.`;
+    document.getElementById('receiveModal').classList.add('active');
+  }
+
+  // 수신 수락
   function acceptIncoming() {
-    if (!pendingFileData) return;
-    const { conn, file, fileName, fileType } = pendingFileData;
+    if (!currentIncoming) return;
+    const { conn, file, fileName, fileType } = currentIncoming;
 
-    const blob = new Blob([file], { type: fileType });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = fileName;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    try {
+      const blob = new Blob([file], { type: fileType || 'application/octet-stream' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
 
-    conn.send({ type: 'TRANSFER_ACK', status: 'ACCEPTED' });
-    showIslandToast('📥', `[${fileName}] 저장 완료`);
+      if (conn && conn.open) {
+        conn.send({ type: 'TRANSFER_ACK', status: 'ACCEPTED' });
+      }
+      showIslandToast('📥', `[${fileName}] 저장 완료`);
+    } catch (e) {
+      showIslandToast('⚠️', '파일 저장 중 오류가 발생했습니다');
+    }
+
     closeReceiveModal();
   }
 
-  // 수신 거절 처리
+  // 수신 거절
   function declineIncoming() {
-    if (pendingFileData && pendingFileData.conn) {
-      pendingFileData.conn.send({ type: 'TRANSFER_ACK', status: 'DECLINED' });
+    if (currentIncoming && currentIncoming.conn && currentIncoming.conn.open) {
+      currentIncoming.conn.send({ type: 'TRANSFER_ACK', status: 'DECLINED' });
     }
     showIslandToast('🚫', '파일 수신을 거절했습니다');
     closeReceiveModal();
@@ -510,7 +572,8 @@
 
   function closeReceiveModal() {
     document.getElementById('receiveModal').classList.remove('active');
-    pendingFileData = null;
+    currentIncoming = null;
+    setTimeout(processNextIncoming, 250);
   }
 
   // 두 GPS 좌표 간 거리 계산 (미터)
@@ -524,7 +587,7 @@
     return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
   }
 
-  // GPS 기반 주변 기기 탐색 시작
+  // GPS 기반 주변 기기 탐색
   function startDiscovery() {
     if (!navigator.geolocation) {
       document.getElementById('statusDesc').innerText = '위치 정보를 지원하지 않는 브라우저입니다.';
@@ -535,15 +598,14 @@
       (pos) => {
         myCoords = { lat: pos.coords.latitude, lon: pos.coords.longitude };
 
-        // 경계선 누락 방지를 위해 현재 격자 + 인접 8방향 격자(총 9개 구역) 구독
         const baseLat = Math.round(myCoords.lat * 100);
         const baseLon = Math.round(myCoords.lon * 100);
-        const myHomeTopic = `airdrop-grid-${baseLat}-${baseLon}`;
+        const myHomeTopic = `crossdrop-grid-${baseLat}-${baseLon}`;
 
         const topicsToSubscribe = [];
         for (let dLat = -1; dLat <= 1; dLat++) {
           for (let dLon = -1; dLon <= 1; dLon++) {
-            topicsToSubscribe.push(`airdrop-grid-${baseLat + dLat}-${baseLon + dLon}`);
+            topicsToSubscribe.push(`crossdrop-grid-${baseLat + dLat}-${baseLon + dLon}`);
           }
         }
 
@@ -554,9 +616,8 @@
         client.on('connect', () => {
           topicsToSubscribe.forEach(t => client.subscribe(t));
 
-          // 2초마다 내 이름과 위치 브로드캐스트
           setInterval(() => {
-            if (!myDeviceName) return;
+            if (!myDeviceName || !isReceivingEnabled) return;
             client.publish(myHomeTopic, JSON.stringify({
               id: myPeerId,
               name: myDeviceName,
@@ -582,7 +643,6 @@
           } catch (e) {}
         });
 
-        // 5.5초간 응답 없는 기기 제거
         setInterval(() => {
           const now = Date.now();
           let changed = false;
@@ -602,7 +662,7 @@
     );
   }
 
-  // 화면에 주변 기기 렌더링
+  // 주변 기기 렌더링
   function renderPeers() {
     const layer = document.getElementById('peersLayer');
     const beacon = document.getElementById('centerBeacon');
@@ -630,9 +690,9 @@
     });
   }
 
-  // 파일 선택 후 P2P 전송
-  document.getElementById('filePicker').addEventListener('change', (e) => {
-    const files = e.target.files;
+  // 파일 선택 후 ArrayBuffer로 변환하여 안정적 전송
+  document.getElementById('filePicker').addEventListener('change', async (e) => {
+    const files = Array.from(e.target.files);
     if (!files.length || !selectedTargetId) return;
 
     const targetId = selectedTargetId;
@@ -643,30 +703,39 @@
     if (nodeEl) {
       nodeEl.classList.remove('sent');
       nodeEl.classList.add('sending');
-      subEl.innerText = '대기 중...';
+      subEl.innerText = '연결 중...';
     }
 
-    const conn = peer.connect(targetId);
+    // 미리 ArrayBuffer로 읽어 모바일 브라우저 File 객체 직렬화 오류 방지
+    const preparedFiles = await Promise.all(
+      files.map(async (f) => ({
+        buffer: await f.arrayBuffer(),
+        name: f.name,
+        size: f.size,
+        type: f.type
+      }))
+    );
+
+    const conn = peer.connect(targetId, { reliable: true });
 
     conn.on('open', () => {
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
+      if (subEl) subEl.innerText = '수락 대기 중...';
+      preparedFiles.forEach((pf) => {
         conn.send({
           type: 'FILE_OFFER',
-          file: file,
-          fileName: file.name,
-          fileSize: file.size,
-          fileType: file.type,
+          file: pf.buffer,
+          fileName: pf.name,
+          fileSize: pf.size,
+          fileType: pf.type,
           senderName: myDeviceName,
           senderIcon: myIcon
         });
-      }
+      });
       showIslandToast('📤', `'${target.name}'님에게 수락 요청 보냄`);
     });
 
-    // 상대방의 수락/거절 응답 처리
     conn.on('data', (res) => {
-      if (res.type === 'TRANSFER_ACK') {
+      if (res && res.type === 'TRANSFER_ACK') {
         if (nodeEl) nodeEl.classList.remove('sending');
         if (res.status === 'ACCEPTED') {
           if (nodeEl) nodeEl.classList.add('sent');
@@ -684,6 +753,12 @@
           }
         }, 3000);
       }
+    });
+
+    conn.on('error', () => {
+      if (nodeEl) nodeEl.classList.remove('sending');
+      if (subEl) subEl.innerText = '전송 실패';
+      showIslandToast('⚠️', '상대방과 연결하지 못했습니다');
     });
 
     e.target.value = '';
